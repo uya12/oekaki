@@ -1311,3 +1311,12 @@ body.mob-net.ingame:has(#pauseMenu:not(.hidden)) .touchpad{display:none!importan
 /* スマホ：オンラインの小さいボタン・「あそびかた」を押しやすい大きさに */
 body.mobile .online-card .btn.sm,body.mobile #btnRules{min-height:28px;padding-top:4px;padding-bottom:4px}
 .rw-side.done .rw-st{color:#1f7a46} @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .rw-side.done .rw-st{color:#45c985}} :root[data-theme="dark"] .rw-side.done .rw-st{color:#45c985}
+
+/* オンライン：部屋番号 */
+.room-box{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border-radius:12px;background:var(--surface-2)}
+.room-code{font-family:'Yusei Magic',sans-serif;font-size:56px;line-height:1.1;letter-spacing:.18em;color:var(--ink);padding-left:.18em}
+.room-input{width:7.2em;font:900 30px/1.2 'Zen Maru Gothic',sans-serif;letter-spacing:.2em;text-align:center;padding:6px 8px;border:2px solid var(--ink);border-radius:12px;background:var(--surface);color:var(--ink)}
+.link-btn{align-self:flex-start;background:none!important;box-shadow:none!important;border-style:dashed!important}
+#onHost:has(#onModes:not([hidden])) #hostRoomBox,#onHost:has(#onModes:not([hidden])) #hostManual,#onHost:has(#onModes:not([hidden])) #btnHostManual{display:none}
+body.mobile.land .room-code{font-size:40px}
+body.mobile.land .room-input{font-size:24px}

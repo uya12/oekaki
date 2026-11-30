@@ -68,6 +68,7 @@ function netCleanup() {
 }
 function netClose(sendBye) {
   if (sendBye) netSend({ t: 'bye' });
+  if (typeof sigClose === 'function') sigClose();
   NET.closing = true;
   const r = NET.role; NET.role = null; netCleanup();
   document.body.classList.remove('net-host', 'net-guest', 'net-notool', 'net-hidecards', 'net-nopad', 'mob-net', 'mob-coop'); $('#netPill').hidden = true; $('#resWait').hidden = true;
@@ -119,6 +120,7 @@ async function netGuestAnswer(text) {
   return codeEncode({ v: 1, d: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
 }
 function netOnOpen() {
+  if (typeof sigClose === 'function') sigClose(); // 部屋番号のサーバーはもう使わない（ここからは2台の間で直接）
   netSend({ t: 'hello', v: 1 });
   NET.pingTimer = setInterval(() => {
     netSend({ t: 'ping', ts: performance.now() });

@@ -31,6 +31,10 @@ jobs:
           TURN_CREDENTIAL: ${{ secrets.TURN_CREDENTIAL }}
           TURN_URLS: ${{ vars.TURN_URLS }}
         run: node .github/scripts/write-turn-config.js
+      - name: 部屋番号の中継サーバー（Render）の URL を書き込む（Variables から）
+        env:
+          SIGNAL_URL: ${{ vars.SIGNAL_URL }}
+        run: node .github/scripts/write-signal-config.js
       - id: pages
         uses: actions/configure-pages@v5
       - name: OGP の URL を絶対パスにする（SNS のカードに画像を出すため）

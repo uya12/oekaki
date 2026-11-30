@@ -1,0 +1,14 @@
+# Render の Blueprint：部屋番号でつなぐための中継サーバー（server/）
+# Render の画面で「New → Blueprint」からこのリポジトリをえらぶと、この設定で作られる
+services:
+  - type: web
+    name: oekaki-signal
+    runtime: node
+    rootDir: server
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: node index.js
+    healthCheckPath: /health
+    envVars:
+      - key: ALLOWED_ORIGINS
+        sync: false

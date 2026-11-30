@@ -262,6 +262,12 @@
       <div class="online-btns"><span class="note">大王の強さ：</span>
         <div class="lv-pick" role="group" aria-label="CPUの強さ"><button class="btn sm" data-lv="easy">やさしい</button><button class="btn sm on" data-lv="normal">ふつう</button><button class="btn sm" data-lv="hard">むずかしい</button></div>
       </div>
+      <div class="room-box" id="hostRoomBox" hidden>
+        <span class="note">部屋番号（相手に教えてください）</span>
+        <div class="room-code" id="hostRoomCode" aria-live="polite">····</div>
+        <div class="online-btns"><button class="btn sm" id="btnCopyRoomLink">招待リンクをコピー</button></div>
+      </div>
+      <div id="hostManual">
       <ol>
         <li><b>① あなたの接続コード</b><span class="note">下のコードをコピーして、相手に送ります。</span>
           <textarea id="hostCode" readonly spellcheck="false" autocomplete="off" aria-label="あなたの接続コード"></textarea>
@@ -270,8 +276,10 @@
           <textarea id="hostReply" spellcheck="false" autocomplete="off" aria-label="相手から届いた返事コード"></textarea>
           <div class="online-btns"><button class="btn sm" id="btnPasteHost" data-target="#hostReply">貼り付け</button><button class="btn primary" id="btnHostConnect" disabled>接続</button></div></li>
       </ol>
-      <p class="net-status" id="hostStatus"></p>
       <p class="note">コードには、あなたのネットワーク情報（IPアドレスなど）が含まれます。一緒に遊ぶ相手にだけ送ってください。</p>
+      </div>
+      <p class="net-status" id="hostStatus"></p>
+      <button class="btn sm link-btn" id="btnHostManual" hidden>コードをコピペしてつなぐ（部屋番号を使わない）</button>
       <div id="onModes" hidden>
         <p><b>遊ぶモードを選んでください</b></p>
         <div class="online-btns">
@@ -288,6 +296,11 @@
     </div>
     <div class="panel online-card" id="onGuest" hidden>
       <h3 class="hand">部屋に入る（P2：サポーター）</h3>
+      <div class="room-box" id="guestRoomBox" hidden>
+        <span class="note">ホストから聞いた、4けたの部屋番号</span>
+        <div class="online-btns"><input id="guestRoomInput" class="room-input" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="1234" aria-label="部屋番号"><button class="btn primary" id="btnGuestJoin">入る</button></div>
+      </div>
+      <div id="guestManual">
       <ol>
         <li><b>① ホストの接続コード</b><span class="note">ホストから届いたコードを貼り付けて、「返事コードを作る」を押します。</span>
           <textarea id="guestCode" spellcheck="false" autocomplete="off" aria-label="ホストの接続コード"></textarea>
@@ -296,8 +309,10 @@
           <textarea id="guestAnswer" readonly spellcheck="false" autocomplete="off" aria-label="あなたの返事コード"></textarea>
           <div class="online-btns"><button class="btn sm" id="btnCopyGuest">コピー</button></div></li>
       </ol>
-      <p class="net-status" id="guestStatus"></p>
       <p class="note">コードには、あなたのネットワーク情報（IPアドレスなど）が含まれます。一緒に遊ぶ相手にだけ送ってください。</p>
+      </div>
+      <p class="net-status" id="guestStatus"></p>
+      <button class="btn sm link-btn" id="btnGuestManual" hidden>コードをコピペしてつなぐ（部屋番号を使わない）</button>
       <div class="online-btns"><button class="btn" id="btnOnBack2">戻る</button></div>
     </div>
     <div class="panel online-card" id="onWait" hidden>
@@ -516,6 +531,8 @@
 <script src="js/audio/bgm.js"></script>
 <script src="js/debug.js"></script>
 <script src="js/net/turn-config.js"></script>
+<script src="js/net/signal-config.js"></script>
+<script src="js/net/signal.js"></script>
 <script src="js/net/connection.js"></script>
 <script src="js/net/host.js"></script>
 <script src="js/net/guest.js"></script>
