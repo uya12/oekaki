@@ -168,7 +168,7 @@ const runLv = k => Math.min(3, runBoost(k));
 const runVal = k => RUN_UP[k].v[runLv(k)];
 // オンラインのゲストは、ホストから届いた冒険（NET.mrun）を使う
 const curRun = () => NET.role === 'guest' && NET.mrun !== undefined ? NET.mrun : storySave[COOP_LV].run;
-const runShare = run => run ? { stage: run.stage, deck: run.deck, ups: run.ups || {}, boosts: run.boosts, pending: run.pending, choices: run.choices, duo: !!run.duo, rwArea: run.rwArea || null, picks: run.picks || null, rwKind: run.rwKind, extra: run.extra || 0, evt: run.evt || null, curse: run.curse || null, maxHpDown: run.maxHpDown || 0, hp: runHpNow(run), hpMax: runMaxHp(run) } : null;
+const runShare = run => run ? { stage: run.stage, deck: run.deck, ups: run.ups || {}, boosts: run.boosts, pending: run.pending, choices: run.choices, duo: !!run.duo, rwArea: run.rwArea || null, picks: run.picks || null, rwKind: run.rwKind, extra: run.extra || 0, evt: run.evt || null, curse: run.curse || null, bless: run.bless || null, maxHpDown: run.maxHpDown || 0, hp: runHpNow(run), hpMax: runMaxHp(run) } : null;
 const inRun = () => COOP && storyIdx !== EX_IDX && !!curRun();
 let runOver = false; // 負けて冒険がおわった（結果画面の「もう一度冒険する」で使う）
 const runBoost = k => inRun() ? (curRun().boosts[k] || 0) : 0;
@@ -285,5 +285,5 @@ function exGetKey(k) {
 const exUnlocked = () => exOpen(COOP_LV) || DBG.on;
 const medalHtml = (m, extra = '') => { const k = bestMedal(m); return k ? medalOne(k, extra) : `<span class="medal off${extra}" aria-label="メダルなし"></span>`; };
 function saveStory() { try { localStorage.setItem(STORY_KEY, JSON.stringify(storySave)); } catch (_e) {} }
-const roundLen = () => COOP ? Math.max(40, pageDef(storyIdx).time - ((runCurse() || {}).time || 0)) * 60 : ROUND_T; // のろい：制限時間がへる
+const roundLen = () => COOP ? Math.max(40, pageDef(storyIdx).time - ((runCurse() || {}).time || 0) + ((runBless() || {}).time || 0)) * 60 : ROUND_T; // のろい：制限時間がへる／めぐみ：ふえる
 const COOP_STATS = { tries: 0, clears: 0, best: null };

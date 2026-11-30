@@ -7,6 +7,7 @@
    - ホストがゲームを動かし、ゲストには 60ms ごとにようすを送る（ゲストは操作をホストへ送る）
    - rope：大なわとび  catch：ハートキャッチ  cups：大王のカップあて
    - taiko：インクだいこ  guard：たからをまもれ  simon：おぼえて！大王のまね
+   - tug：大王とつなひき  whack：消しカスたたき  stack：ラクガキつみき  sheet：インクの雨をうけとめろ
    結果は tier：2 = 大成功 / 1 = 成功 / 0 = 失敗
    ===================================================== */
 const MG_W = 480, MG_H = 300, MG_INK = '#24252b', P1C = '#e8305f', P2C = '#2a5bd7';
@@ -280,6 +281,159 @@ const MG = {
       });
       mgText(x, S.ph === 'show' ? 'よく見て…' : S.ph === 'input' ? `たたいて！（${S.idx} / ${S.seq.length}）` : S.msg, MG_W / 2, 248, 17, S.ph === 'end' && S.tier === 0 ? '#d1293f' : '#5d6170');
       mgLegend(x, S, '左の2つ：A・D', '右の2つ：クリック');
+    }
+  },
+  /* ---- 大王とつなひき：2人が同時に引くと強い。連打はつかれて効かない ---- */
+  tug: {
+    GOAL: 100, REST: 260, SYNC: 200,
+    init: () => ({ t: 0, dur: 15000, pos: 0, last: [-9999, -9999], pull: [-9999, -9999], pops: [], over: false, tier: 0, endT: 0, msg: '' }),
+    update(S, dt, C) {
+      S.t += dt; const T = MG.tug;
+      if (S.endT) { if (S.t > S.endT) S.over = true; return; }
+      for (const i of [0, 1]) {
+        if (!C[i + 1].press) continue;
+        if (S.t - S.last[i] < T.REST) { if (!S.pops.some(p => p.who === i)) S.pops.push({ x: i ? 330 : 150, y: 262, s: `P${i + 1} つかれた！`, c: '#d1293f', t: S.t, who: i }); S.last[i] = S.t; continue; } // 連打しすぎ
+        S.last[i] = S.t; S.pull[i] = S.t; S.pos -= 1.4;
+        if (S.t - S.last[1 - i] < T.SYNC && S.pull[1 - i] === S.last[1 - i]) { S.pos -= 6; S.pops.push({ x: 120, y: 120, s: 'そろった！', c: '#e0a100', t: S.t }); SFX.pick(); } // 2人そろって引いた
+      }
+      S.pos += (0.0105 + S.t / S.dur * 0.006) * dt; // 大王が引っぱる
+      S.pops = S.pops.filter(p => S.t - p.t < 600);
+      if (S.pos <= -T.GOAL) { S.endT = S.t + 1100; S.tier = 2; S.msg = '大王に勝った！'; SFX.pick(); }
+      else if (S.pos >= T.GOAL) { S.endT = S.t + 1100; S.tier = 0; S.msg = '引っぱられた…'; SFX.hurt(); }
+      else if (S.t >= S.dur) { S.endT = S.t + 1100; S.tier = S.pos < 0 ? 1 : 0; S.msg = S.pos < 0 ? '時間切れ！ こちらが優勢' : '時間切れ…'; }
+    },
+    draw(S, x) {
+      mgPaper(x); const T = MG.tug, cx = 240 + S.pos * 1.2, Y = 170;
+      mgText(x, `大王とつなひき　のこり ${Math.max(0, Math.ceil((S.dur - S.t) / 1000))}秒`, MG_W / 2, 26, 18); mgText(x, '2人同時に引くと、力が何倍にも！（連打はつかれる）', MG_W / 2, 50, 13, '#5b3a9a');
+      x.fillStyle = '#e3e6ee'; x.fillRect(0, 214, MG_W, MG_H - 214); x.strokeStyle = MG_INK; x.lineWidth = 2.5; x.beginPath(); x.moveTo(0, 214); x.lineTo(MG_W, 214); x.stroke();
+      for (const [lx, c, s] of [[240 - T.GOAL * 1.2, P1C, 'ゴール'], [240 + T.GOAL * 1.2, '#7a7f8c', '負け']]) { x.setLineDash([6, 5]); x.strokeStyle = c; x.lineWidth = 2.5; x.beginPath(); x.moveTo(lx, 100); x.lineTo(lx, 214); x.stroke(); x.setLineDash([]); mgText(x, s, lx, 94, 12, c); }
+      x.strokeStyle = '#a07a52'; x.lineWidth = 5; x.beginPath(); x.moveTo(cx - 170, Y); x.lineTo(cx + 170, Y); x.stroke();
+      x.fillStyle = '#ffd23f'; x.beginPath(); x.moveTo(cx, Y); x.lineTo(cx, Y - 30); x.lineTo(cx + 20, Y - 23); x.lineTo(cx, Y - 16); x.fill(); x.strokeStyle = MG_INK; x.lineWidth = 2; x.stroke();
+      [[cx - 110, P1C], [cx - 70, P2C]].forEach(([px, col], i) => { const lean = S.t - S.pull[i] < 180 ? -6 : 0; x.beginPath(); x.arc(px + lean, Y - 14, 15, 0, Math.PI * 2); x.fillStyle = '#fff'; x.fill(); x.strokeStyle = col; x.lineWidth = 3.5; x.stroke(); x.strokeStyle = MG_INK; x.lineWidth = 2.5; x.beginPath(); x.moveTo(px - 4, Y + 1); x.lineTo(px - 10, Y + 42); x.moveTo(px + 4, Y + 1); x.lineTo(px + 4, Y + 42); x.stroke(); mgText(x, i ? 'P2' : 'P1', px, Y + 60, 13, col); });
+      const kx = cx + 110; mgRR(x, kx - 26, Y - 52, 52, 90, 9); x.fillStyle = '#fbe6ee'; x.fill(); x.strokeStyle = MG_INK; x.lineWidth = 2.5; x.stroke(); x.fillStyle = '#5b8def'; x.fillRect(kx - 26, Y - 8, 52, 18); x.fillStyle = MG_INK; x.beginPath(); x.arc(kx - 9, Y - 30, 3, 0, Math.PI * 2); x.arc(kx + 9, Y - 30, 3, 0, Math.PI * 2); x.fill();
+      for (const p of S.pops) mgText(x, p.s, p.x, p.y - (S.t - p.t) / 25, 15, p.c);
+      if (S.msg) mgText(x, S.msg, MG_W / 2, 84, 22, S.tier ? '#2a9d5c' : '#d1293f');
+      mgLegend(x, S, 'W・スペースで引く', 'クリックで引く');
+    }
+  },
+  /* ---- 消しカスたたき：6つのあな。左3つはP1、右3つはP2。大王はたたかない ---- */
+  whack: {
+    HX: [50, 125, 200, 280, 355, 430], HY: 196, GOAL: 24, OK: 15,
+    init: () => ({ t: 0, dur: 20000, holes: [0, 1, 2, 3, 4, 5].map(() => ({ k: null, t0: 0, t1: 0, hit: 0 })), score: 0, next: 700, pops: [], over: false, tier: 0 }),
+    update(S, dt, C) {
+      S.t += dt; const W = MG.whack, left = S.dur - S.t;
+      if (S.t >= S.next && left > 700) { // あいているあなに、出てくる
+        const free = S.holes.map((h, i) => h.k ? -1 : i).filter(i => i >= 0);
+        if (free.length) { const i = free[Math.floor(Math.random() * free.length)], h = S.holes[i], up = Math.max(620, 1150 - S.t / S.dur * 520); h.k = Math.random() < 0.16 ? 'king' : 'crumb'; h.t0 = S.t; h.t1 = S.t + up; h.hit = 0; }
+        S.next = S.t + Math.max(260, 560 - S.t / S.dur * 260) * (0.7 + Math.random() * 0.6);
+      }
+      const hits = [];
+      if (C[1].pick) { const i = W.HX.findIndex((hx, j) => j < 3 && Math.abs(C[1].pick[0] - hx) < 38 && Math.abs(C[1].pick[1] - W.HY + 20) < 50); if (i >= 0) hits.push(i); }
+      else { if (C[1].step) hits.push(C[1].step < 0 ? 0 : 2); if (C[1].press) hits.push(1); } // P1：A・W・D
+      if (C[2].pick) { const i = W.HX.findIndex((hx, j) => j >= 3 && Math.abs(C[2].pick[0] - hx) < 38 && Math.abs(C[2].pick[1] - W.HY + 20) < 50); if (i >= 0) hits.push(i); }
+      for (const i of hits) {
+        const h = S.holes[i]; if (!h.k || h.hit) continue;
+        h.hit = 1; h.t1 = Math.min(h.t1, S.t + 260);
+        if (h.k === 'king') { S.score = Math.max(0, S.score - 3); S.pops.push({ x: W.HX[i], y: W.HY - 50, s: '大王！ −3', c: '#d1293f', t: S.t }); SFX.hurt(); }
+        else { S.score++; S.pops.push({ x: W.HX[i], y: W.HY - 50, s: '+1', c: '#2a9d5c', t: S.t }); SFX.pick(); }
+      }
+      for (const h of S.holes) if (h.k && S.t > h.t1) h.k = null;
+      S.pops = S.pops.filter(p => S.t - p.t < 600);
+      if (left <= 0) { S.over = true; S.tier = S.score >= W.GOAL ? 2 : S.score >= W.OK ? 1 : 0; }
+    },
+    draw(S, x) {
+      mgPaper(x); const W = MG.whack;
+      mgText(x, `消しカスたたき　のこり ${Math.max(0, Math.ceil((S.dur - S.t) / 1000))}秒`, MG_W / 2, 26, 18); mgText(x, `たたいた ${S.score} / ${W.GOAL}（大王は −3）`, MG_W / 2, 50, 13, '#5b3a9a');
+      x.fillStyle = '#cfe8bd'; x.fillRect(0, 130, MG_W, MG_H - 130); x.strokeStyle = MG_INK; x.lineWidth = 2.5; x.beginPath(); x.moveTo(0, 130); x.lineTo(MG_W, 130); x.stroke();
+      x.setLineDash([4, 5]); x.strokeStyle = '#9aa3b5'; x.lineWidth = 2; x.beginPath(); x.moveTo(240, 140); x.lineTo(240, 250); x.stroke(); x.setLineDash([]);
+      W.HX.forEach((hx, i) => {
+        const h = S.holes[i];
+        x.fillStyle = '#5b4a3a'; x.beginPath(); x.ellipse(hx, W.HY, 32, 11, 0, 0, Math.PI * 2); x.fill(); x.strokeStyle = MG_INK; x.lineWidth = 2.5; x.stroke();
+        if (h.k) {
+          const u = Math.min(1, (S.t - h.t0) / 120, (h.t1 - S.t) / 120), y = W.HY - u * 34; x.save(); x.beginPath(); x.rect(hx - 40, 60, 80, W.HY - 60); x.clip();
+          if (h.k === 'king') { mgRR(x, hx - 20, y - 22, 40, 44, 6); x.fillStyle = '#fbe6ee'; x.fill(); x.strokeStyle = MG_INK; x.lineWidth = 2.5; x.stroke(); x.fillStyle = '#5b8def'; x.fillRect(hx - 20, y + 4, 40, 10); x.fillStyle = '#ffd23f'; x.beginPath(); x.moveTo(hx - 12, y - 22); x.lineTo(hx - 8, y - 32); x.lineTo(hx, y - 24); x.lineTo(hx + 8, y - 32); x.lineTo(hx + 12, y - 22); x.fill(); }
+          else { x.beginPath(); for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, r = 18 + (k % 2) * 5; x.lineTo(hx + Math.cos(a) * r, y + Math.sin(a) * r); } x.closePath(); x.fillStyle = h.hit ? '#c9d2df' : '#9aa3b5'; x.fill(); x.strokeStyle = MG_INK; x.lineWidth = 2.2; x.stroke(); }
+          x.fillStyle = MG_INK; if (h.hit) { mgText(x, '×', hx - 7, y - 2, 12); mgText(x, '×', hx + 7, y - 2, 12); } else { x.beginPath(); x.arc(hx - 7, y - 4, 2.5, 0, Math.PI * 2); x.arc(hx + 7, y - 4, 2.5, 0, Math.PI * 2); x.fill(); }
+          x.restore();
+        }
+        x.fillStyle = '#5b4a3a'; x.beginPath(); x.ellipse(hx, W.HY + 1, 32, 6, 0, 0, Math.PI); x.fill();
+        mgText(x, i < 3 ? (S.online ? 'P1' : ['A', 'W', 'D'][i]) : 'P2', hx, W.HY + 32, 14, i < 3 ? P1C : P2C);
+      });
+      for (const p of S.pops) mgText(x, p.s, p.x, p.y - (S.t - p.t) / 25, 15, p.c);
+      mgLegend(x, S, '左の3つ：A・W・D', '右の3つ：クリック');
+    }
+  },
+  /* ---- ラクガキつみき：P1とP2が交代で、ゆれるつみきを落とす ---- */
+  stack: {
+    GOAL: 10, OK: 6, BH: 17, BY: 262,
+    init: () => ({ t: 0, blocks: [{ x: 240, w: 112 }], cur: { x: 80, w: 112, dir: 1 }, turn: 0, fall: null, over: false, tier: 0, endT: 0, msg: 'P1の番：W・スペースで落とす', pops: [] }),
+    speed: S => 0.2 + S.blocks.length * 0.03,
+    update(S, dt, C) {
+      S.t += dt; const K = MG.stack;
+      if (S.endT) { if (S.t > S.endT) S.over = true; return; }
+      if (S.fall) { S.fall.y += dt * 0.5; if (S.fall.y > MG_H + 40) S.fall = null; }
+      const c = S.cur; c.x += c.dir * K.speed(S) * dt; if (c.x > MG_W - 30) { c.x = MG_W - 30; c.dir = -1; } if (c.x < 30) { c.x = 30; c.dir = 1; }
+      const me = C[S.turn + 1], other = C[2 - S.turn];
+      if (other.press && !S.pops.some(p => p.warn)) S.pops.push({ x: MG_W / 2, y: 120, s: `いまは P${S.turn + 1} の番！`, c: '#d1293f', t: S.t, warn: 1 });
+      if (!me.press) { S.pops = S.pops.filter(p => S.t - p.t < 700); return; }
+      const top = S.blocks[S.blocks.length - 1]; let dx = c.x - top.x;
+      if (Math.abs(dx) < 4) { dx = 0; c.x = top.x; S.pops.push({ x: c.x, y: K.BY - S.blocks.length * K.BH - 20, s: 'ぴったり！', c: '#e0a100', t: S.t }); }
+      const w = c.w - Math.abs(dx);
+      if (w <= 4) { S.fall = { x: c.x, w: c.w, y: K.BY - S.blocks.length * K.BH }; S.endT = S.t + 1300; S.tier = S.blocks.length - 1 >= K.OK ? 1 : 0; S.msg = `くずれた！ ${S.blocks.length - 1}だん`; SFX.hurt(); return; }
+      if (dx) S.fall = { x: c.x + Math.sign(dx) * w / 2, w: Math.abs(dx), y: K.BY - S.blocks.length * K.BH }; // はみ出した分が落ちる
+      S.blocks.push({ x: top.x + dx / 2, w, p: S.turn }); SFX.pick();
+      if (S.blocks.length - 1 >= K.GOAL) { S.endT = S.t + 1300; S.tier = 2; S.msg = `${K.GOAL}だん！ 大成功！`; return; }
+      S.turn = 1 - S.turn; S.cur = { x: Math.random() < 0.5 ? 40 : MG_W - 40, w, dir: 0 }; S.cur.dir = S.cur.x < 240 ? 1 : -1;
+      S.msg = `P${S.turn + 1}の番`;
+    },
+    draw(S, x) {
+      mgPaper(x); const K = MG.stack, h = S.blocks.length, sh = Math.max(0, (h - 9) * K.BH); // 高くなったら少し下げて見せる
+      mgText(x, `ラクガキつみき　${h - 1} / ${K.GOAL}だん`, MG_W / 2, 26, 18); mgText(x, '交代で落とそう。はみ出した分は消える（6だんで成功）', MG_W / 2, 50, 13, '#5b3a9a');
+      x.save(); x.translate(0, sh);
+      x.fillStyle = '#e2bf8e'; x.fillRect(0, K.BY + K.BH / 2, MG_W, 60); x.strokeStyle = MG_INK; x.lineWidth = 2.5; x.beginPath(); x.moveTo(0, K.BY + K.BH / 2); x.lineTo(MG_W, K.BY + K.BH / 2); x.stroke();
+      const blk = (bx, y, w, col) => { mgRR(x, bx - w / 2, y - K.BH / 2, w, K.BH, 3); x.fillStyle = col; x.fill(); x.strokeStyle = MG_INK; x.lineWidth = 2.2; x.stroke(); };
+      S.blocks.forEach((b, i) => blk(b.x, K.BY - i * K.BH, b.w, i === 0 ? '#c99a68' : b.p ? '#cfe0ff' : '#ffd8e2'));
+      if (S.fall) blk(S.fall.x, S.fall.y, S.fall.w, '#dfe3ea');
+      if (!S.endT) { const y = K.BY - h * K.BH - 26; x.setLineDash([3, 5]); x.strokeStyle = '#c9d2df'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(S.cur.x, y + 10); x.lineTo(S.cur.x, K.BY - (h - 1) * K.BH - 10); x.stroke(); x.setLineDash([]); blk(S.cur.x, y, S.cur.w, S.turn ? '#cfe0ff' : '#ffd8e2'); mgText(x, `P${S.turn + 1}`, S.cur.x, y + 5, 12, S.turn ? P2C : P1C); }
+      x.restore();
+      for (const p of S.pops) mgText(x, p.s, p.x, p.y - (p.warn ? 0 : (S.t - p.t) / 25), 14, p.c);
+      mgText(x, S.msg, MG_W / 2, 76, 16, S.endT ? (S.tier ? '#2a9d5c' : '#d1293f') : S.turn ? P2C : P1C);
+      mgLegend(x, S, 'W・スペースで落とす', 'クリックで落とす');
+    }
+  },
+  /* ---- インクの雨をうけとめろ：2人で布のはしを持つ。はなれすぎるとやぶれる ---- */
+  sheet: {
+    SY: 214, MAXD: 190, MIND: 34, OK1: 3, OK2: 8,
+    init: () => ({ t: 0, dur: 20000, h: [{ x: 170 }, { x: 310 }], drops: [], leak: 0, caught: 0, next: 500, pops: [], id: 0, over: false, tier: 0 }),
+    update(S, dt, C) {
+      S.t += dt; const Q = MG.sheet, left = S.dur - S.t;
+      S.h.forEach((b, i) => { const c = C[i + 1]; if (c.x != null) b.x += (c.x - b.x) * Math.min(1, 0.3 * dt / 16.7); else b.x += c.dir * 0.42 * dt; b.x = Math.max(16, Math.min(MG_W - 16, b.x)); });
+      if (S.t >= S.next && left > 900) {
+        const big = S.t > 6000 && Math.random() < 0.2;
+        S.drops.push({ i: ++S.id, x: Math.round(30 + Math.random() * (MG_W - 60)), y: -16, v: 0.15 + S.t / S.dur * 0.11 + Math.random() * 0.04, big });
+        S.next = S.t + Math.max(280, 600 - S.t / S.dur * 300) * (0.7 + Math.random() * 0.6);
+      }
+      const a = Math.min(S.h[0].x, S.h[1].x), b = Math.max(S.h[0].x, S.h[1].x), d = b - a, okSheet = d >= Q.MIND && d <= Q.MAXD;
+      for (const dr of S.drops) {
+        const py = dr.y; dr.y += dr.v * dt;
+        if (!dr.done && py < Q.SY && dr.y >= Q.SY && okSheet && dr.x > a - 4 && dr.x < b + 4) { dr.done = 1; S.caught++; S.pops.push({ x: dr.x, y: Q.SY - 16, s: 'キャッチ', c: '#2a9d5c', t: S.t }); SFX.pick(); }
+        if (!dr.done && dr.y >= 254) { dr.done = 2; S.leak += dr.big ? 2 : 1; S.pops.push({ x: dr.x, y: 244, s: dr.big ? 'ぽたっ ×2' : 'ぽたっ', c: '#d1293f', t: S.t }); SFX.hurt(); }
+      }
+      S.drops = S.drops.filter(dr => !dr.done);
+      S.pops = S.pops.filter(p => S.t - p.t < 600);
+      if (left <= 0) { S.over = true; S.tier = S.leak <= Q.OK1 ? 2 : S.leak <= Q.OK2 ? 1 : 0; }
+    },
+    draw(S, x) {
+      mgPaper(x); const Q = MG.sheet, a = Math.min(S.h[0].x, S.h[1].x), b = Math.max(S.h[0].x, S.h[1].x), d = b - a, torn = d > Q.MAXD, tight = d < Q.MIND;
+      mgText(x, `インクの雨をうけとめろ　のこり ${Math.max(0, Math.ceil((S.dur - S.t) / 1000))}秒`, MG_W / 2, 26, 17); mgText(x, `もれた ${S.leak}こ（3こまでで大成功）`, MG_W / 2, 50, 13, S.leak > Q.OK1 ? '#d1293f' : '#5b3a9a');
+      mgRR(x, 30, 254, 420, 24, 4); x.fillStyle = '#fff'; x.fill(); x.strokeStyle = MG_INK; x.lineWidth = 2.2; x.stroke(); // 守る絵
+      x.strokeStyle = '#e8305f'; x.lineWidth = 3; x.beginPath(); x.moveTo(60, 270); x.quadraticCurveTo(120, 256, 180, 268); x.quadraticCurveTo(240, 280, 300, 264); x.quadraticCurveTo(360, 256, 420, 268); x.stroke();
+      for (const dr of S.drops) { const r = dr.big ? 9 : 6; x.fillStyle = 'rgba(45,58,102,0.18)'; x.beginPath(); x.ellipse(dr.x, Q.SY + 4, r, 2.5, 0, 0, Math.PI * 2); x.fill(); x.beginPath(); x.moveTo(dr.x, dr.y - r * 1.8); x.quadraticCurveTo(dr.x + r, dr.y - r * 0.2, dr.x, dr.y + r); x.quadraticCurveTo(dr.x - r, dr.y - r * 0.2, dr.x, dr.y - r * 1.8); x.fillStyle = '#2d3a66'; x.fill(); x.strokeStyle = MG_INK; x.lineWidth = 1.5; x.stroke(); }
+      x.beginPath(); x.moveTo(a, Q.SY); x.quadraticCurveTo((a + b) / 2, Q.SY + (torn ? 2 : 18), b, Q.SY); x.strokeStyle = torn ? '#d1293f' : tight ? '#c08a00' : '#7a4fd0'; x.lineWidth = 6; if (torn) x.setLineDash([8, 8]); x.stroke(); x.setLineDash([]);
+      if (torn) mgText(x, 'はなれすぎ！ 布がやぶれる', (a + b) / 2, Q.SY - 22, 14, '#d1293f'); else if (tight) mgText(x, 'くっつきすぎ！', (a + b) / 2, Q.SY - 22, 14, '#c08a00');
+      S.h.forEach((p, i) => { const col = i ? P2C : P1C; x.beginPath(); x.arc(p.x, Q.SY + 20, 13, 0, Math.PI * 2); x.fillStyle = '#fff'; x.fill(); x.strokeStyle = col; x.lineWidth = 3.5; x.stroke(); mgText(x, i ? 'P2' : 'P1', p.x, Q.SY + 25, 11, col); });
+      for (const p of S.pops) mgText(x, p.s, p.x, p.y - (S.t - p.t) / 25, 13, p.c);
+      mgLegend(x, S, 'A・D／←→で動かす', 'マウスで動かす');
     }
   }
 };

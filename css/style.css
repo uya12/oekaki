@@ -1346,3 +1346,8 @@ body.mobile.land .role-btn small{font-size:11px}
 body.mobile.land.draw-watch #scr-draw .screen-head>p{display:block;font-size:11px;margin:0}
 
 .res-heal{color:var(--hp);font-size:.9em;margin-left:4px}
+
+/* めぐみ（次のステージだけ、いいこと） */
+.rw-chip.bless{background:#dff3e4;border-color:#2a9d5c;color:#1f6e40}
+.ev-opts.many{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ev-opts.many .ev-opt{max-width:none;justify-content:center;align-items:center;padding:8px 10px}

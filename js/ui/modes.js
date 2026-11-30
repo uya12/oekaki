@@ -275,7 +275,7 @@ function showReward() {
     if (guest) startMiniView(evt.playing, cv); // ホストから届いたようすを描いて、操作を送る
     else startMini(evt.playing, cv, tier => { if (curRun() !== run || curScreen !== 'scr-reward') return; const res = finishMini(run, tier); if (!res) return; if (res.treasure) { run.rwKind = 'treasure'; run.extra = res.treasure - 1; run.choices = null; } saveStory(); showReward(); });
   } else if (kind === 'event' && evt && evt.opts && !evt.done) { // ふしぎのマス：どうするかえらぶ
-    row.innerHTML = `<div class="rw-event ev-big">${evArt(evt)}<div class="ev-side"><p class="ev-text">${evt.text}</p><div class="ev-opts">${evt.opts.map((o, i) => `<button class="ev-opt${i === evt.opts.length - 1 ? ' safe' : ''}" data-i="${i}"${guest ? ' disabled' : ''}><b>${o.label}</b><small>${o.desc}</small></button>`).join('')}</div>${guest ? '<p class="ev-wait">ホストがえらんでいます…</p>' : ''}</div></div>`;
+    row.innerHTML = `<div class="rw-event ev-big">${evArt(evt)}<div class="ev-side"><p class="ev-text">${evt.text}</p><div class="ev-opts${evt.opts.length >= 4 ? ' many' : ''}">${evt.opts.map((o, i) => `<button class="ev-opt${/^何もしない/.test(o.desc) ? ' safe' : ''}" data-i="${i}"${guest ? ' disabled' : ''}><b>${o.label}</b>${o.desc ? `<small>${o.desc}</small>` : ''}</button>`).join('')}</div>${guest ? '<p class="ev-wait">ホストがえらんでいます…</p>' : ''}</div></div>`;
     if (!guest) row.querySelectorAll('.ev-opt').forEach(bt => bt.addEventListener('click', () => {
       const res = resolveEvent(run, +bt.dataset.i); if (!res) return;
       SFX.pick();

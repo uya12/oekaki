@@ -132,7 +132,7 @@ function runStageCleared(sv) {
   // HP を引きつぐ。ボスをたおしたら満タンにもどる
   const left = Math.max(1, Math.ceil(P.hp)), heal = Math.min(P.maxHp - left, Math.round(P.maxHp * 0.2)); // クリアしたら最大HPの20%回復
   run.hp = nd.type === 'boss' ? null : left + heal; run.hpMax = P.maxHp; run.bossHeal = nd.type === 'boss'; run.clearHeal = nd.type === 'boss' ? P.maxHp - left : heal;
-  completeNode(run, nd); run.curse = null; // のろいは、ステージを1つクリアするまで
+  completeNode(run, nd); run.curse = null; run.bless = null; // のろい・めぐみは、ステージを1つクリアするまで
   const big = nd.type === 'elite' || nd.type === 'super';
   run.pending = true; run.choices = null; run.rwKind = big ? 'elite' : 'stage'; run.extra = big ? 1 : 0; run.superWin = nd.type === 'super';
   if (nd.type === 'super') exGetKey('b'); // 超強敵をたおした：EXのカギ
