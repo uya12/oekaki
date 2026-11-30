@@ -1344,3 +1344,5 @@ body.mobile.land .role-btn{padding:10px 10px}
 body.mobile.land .role-btn b{font-size:18px}
 body.mobile.land .role-btn small{font-size:11px}
 body.mobile.land.draw-watch #scr-draw .screen-head>p{display:block;font-size:11px;margin:0}
+
+.res-heal{color:var(--hp);font-size:.9em;margin-left:4px}

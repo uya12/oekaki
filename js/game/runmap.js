@@ -130,7 +130,8 @@ function runStageCleared(sv) {
     sv.run = null; sv.cleared = true; return;
   }
   // HP を引きつぐ。ボスをたおしたら満タンにもどる
-  run.hp = nd.type === 'boss' ? null : Math.max(1, Math.ceil(P.hp)); run.hpMax = P.maxHp; run.bossHeal = nd.type === 'boss';
+  const left = Math.max(1, Math.ceil(P.hp)), heal = Math.min(P.maxHp - left, Math.round(P.maxHp * 0.2)); // クリアしたら最大HPの20%回復
+  run.hp = nd.type === 'boss' ? null : left + heal; run.hpMax = P.maxHp; run.bossHeal = nd.type === 'boss'; run.clearHeal = nd.type === 'boss' ? P.maxHp - left : heal;
   completeNode(run, nd); run.curse = null; // のろいは、ステージを1つクリアするまで
   const big = nd.type === 'elite' || nd.type === 'super';
   run.pending = true; run.choices = null; run.rwKind = big ? 'elite' : 'stage'; run.extra = big ? 1 : 0; run.superWin = nd.type === 'super';

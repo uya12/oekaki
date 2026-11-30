@@ -88,7 +88,7 @@ function showResult() {
     $('#resCols').innerHTML = `
       <div><h4 style="color:var(--runner)">P1 ランナー：${escapeHtml(CH.name)}</h4>
         <p><span>到達度</span><b>${win ? 100 : Math.round(progress() * 100)}%</b></p>
-        <p><span>残りHP</span><b>${Math.ceil(P.hp)} / ${P.maxHp}</b></p>
+        <p><span>残りHP</span><b>${Math.ceil(P.hp)} / ${P.maxHp}${win && sv.run && sv.run.clearHeal > 0 ? ` <span class="res-heal">+${sv.run.clearHeal}回復</span>` : ''}</b></p>
         <p><span>残り時間</span><b>${win ? rem + '秒' : '—'}</b></p></div>
       <div><h4 style="color:var(--builder)">P2 サポーター</h4>
         <p><span>使ったカード</span><b>${ST.placed}回</b></p>
