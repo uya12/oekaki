@@ -1,0 +1,10 @@
+{
+  "name": "oekaki",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ラクガキ・ランナーズ。ゲーム本体は静的サイト（GitHub Pages）。ここは Render で動かす中継サーバー（server/）用の設定",
+  "main": "index.js",
+  "scripts": { "start": "node index.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}
