@@ -21,8 +21,8 @@ function mgRR(x, X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X +
 function mgHeart(x, cx, cy, s, col) { x.beginPath(); x.moveTo(cx, cy + s * 0.9); x.bezierCurveTo(cx - s * 1.4, cy - s * 0.2, cx - s * 0.6, cy - s * 1.3, cx, cy - s * 0.5); x.bezierCurveTo(cx + s * 0.6, cy - s * 1.3, cx + s * 1.4, cy - s * 0.2, cx, cy + s * 0.9); x.fillStyle = col; x.fill(); x.strokeStyle = MG_INK; x.lineWidth = 2; x.stroke(); }
 function mgLegend(x, S, p1, p2) { // 下に、だれがどう操作するか
   const on = S.online;
-  x.font = "900 12px 'Zen Maru Gothic', sans-serif"; x.textAlign = 'left'; x.fillStyle = P1C; x.fillText(`P1 ランナー：${on ? 'ホストがタップ' : p1}`, 10, MG_H - 8);
-  x.textAlign = 'right'; x.fillStyle = P2C; x.fillText(`P2 サポーター：${on ? 'ゲストがタップ' : p2}`, MG_W - 10, MG_H - 8);
+  x.font = "900 12px 'Zen Maru Gothic', sans-serif"; x.textAlign = 'left'; x.fillStyle = P1C; x.fillText(on ? 'P1：ホストがタップ' : `P1 ランナー：${p1}`, 10, MG_H - 8);
+  x.textAlign = 'right'; x.fillStyle = P2C; x.fillText(on ? 'P2：ゲストがタップ' : `P2 サポーター：${p2}`, MG_W - 10, MG_H - 8);
 }
 
 const MG = {

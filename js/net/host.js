@@ -22,6 +22,9 @@ function netHostInput(m) {
     NET.rwSug = m.i; markReward(); if (m.i != null) { SFX.pick(); netToast('サポーターが「これがいい！」と提案しています', 2500); }
     return;
   }
+  if (m.t === 'dr') { if (curScreen === 'scr-draw' && drawWatch) drawApply(m); return; } // ゲストが描いている絵
+  if (m.t === 'drgo') { hostDrawDone(m); return; }
+  if (m.t === 'rolepick') { if (curScreen === 'scr-role') coopRolePick(m.rs); return; }
   if (curScreen !== 'scr-game' || !NET.live) return;
   if (m.t === 'key') { // ゲストがランナーのとき：キー操作を受け取る
     if (netIAmRunner()) return;
@@ -103,6 +106,7 @@ function netHostBegin() {
 function netOnHostScreen(id) {
   NET.live = false;
   if (NET.vsMode) return; // 対戦の準備中は、ゲストも自分の画面で準備している
+  if (COOP && ['scr-draw', 'scr-story', 'scr-role'].includes(id)) return; // 協力：描く・マップ・役割えらびは、そのようすをそのまま見せる（coopview.js）
   const msg = { 'scr-draw': 'ホストがキャラを描いています…', 'scr-story': 'ホストがマップで次の道をえらんでいます…', 'scr-ending': 'エンディングです！ ホストの画面を見てね', 'scr-online': 'ホストが準備中です…' }[id];
   if (msg) netSend({ t: 'wait', msg });
 }

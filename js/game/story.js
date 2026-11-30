@@ -170,6 +170,7 @@ const runVal = k => RUN_UP[k].v[runLv(k)];
 const curRun = () => NET.role === 'guest' && NET.mrun !== undefined ? NET.mrun : storySave[COOP_LV].run;
 const runShare = run => run ? { stage: run.stage, deck: run.deck, ups: run.ups || {}, boosts: run.boosts, pending: run.pending, choices: run.choices, duo: !!run.duo, rwArea: run.rwArea || null, picks: run.picks || null, rwKind: run.rwKind, extra: run.extra || 0, evt: run.evt || null, curse: run.curse || null, maxHpDown: run.maxHpDown || 0, hp: runHpNow(run), hpMax: runMaxHp(run) } : null;
 const inRun = () => COOP && storyIdx !== EX_IDX && !!curRun();
+let runOver = false; // 負けて冒険がおわった（結果画面の「もう一度冒険する」で使う）
 const runBoost = k => inRun() ? (curRun().boosts[k] || 0) : 0;
 const runUps = () => inRun() ? (curRun().ups || {}) : {};
 function newRun() { storySave[COOP_LV].run = { stage: 0, deck: START_DECK.slice(), boosts: {}, ups: {}, pending: false, choices: null, map: genRunMap(), pos: null, cur: null, path: [], extra: 0, rwKind: 'stage' }; saveStory(); return curRun(); }

@@ -13,6 +13,11 @@ function netGuestMsg(m) {
   }
   else if (m.t === 'rwduo') { if (NET.mrun) NET.mrun.picks = m.picks; if (curScreen === 'scr-reward') markReward(); }
   else if (m.t === 'rwhov') { NET.rwHov = m.i; if (m.pick) { NET.rwPick = m.i; SFX.pick(); } if (curScreen === 'scr-reward') markReward(); }
+  else if (m.t === 'drv') guestDrawView(m); // 協力：キャラを描くところ
+  else if (m.t === 'dr') { if (curScreen === 'scr-draw' && drawWatch) drawApply(m); }
+  else if (m.t === 'stv') guestStoryView(m); // 協力：マップ
+  else if (m.t === 'rolev') guestRoleView(m); // 協力：役割えらび
+  else if (m.t === 'roleset') { NET.runnerSide = m.rs; netApplyRoleClasses(); updateScoreUI(); if (curScreen === 'scr-role') renderRole(); }
   else if (m.t === 'mode') netOnMode(m);
   else if (m.t === 'vic') netShowVictory(m);
   else if (m.t === 'snap') netApplySnap(m);
@@ -33,7 +38,7 @@ async function netStartMirror(m) {
   } else { MATCH.on = false; DECK = (m.deck && m.deck.length ? m.deck : SUPPORT_BASIC).slice(); }
   applyCardLevels(COOP && m.up || {}); // ホストの冒険のカード（アップグレード込み）
   SFX.init(); updateRoleLabels(); netApplyRoleClasses();
-  $('#guestHint').textContent = COOP ? 'P2 サポーター：画面をクリックしてブロックを置く／ホイールか1〜9・0キー（Q・Eで前・次）でカード切り替え'
+  $('#guestHint').textContent = COOP ? (netIAmBuilder() ? 'P2 サポーター：画面をクリックしてブロックを置く／ホイールか1〜9・0キー（Q・Eで前・次）でカード切り替え' : 'P1 ランナー：A・D（←・→）で移動、W・Spaceでジャンプ（敵は踏んで倒す）')
     : netIAmBuilder() ? 'ビルダー：クリック・ドラッグで置く／描く、ホイールで視点移動、1〜8キーでカード切り替え'
     : 'ランナー：A・D（←・→）で移動、W・Spaceでジャンプ、J・Fで攻撃';
   show('scr-game'); buildToolbar(); resizeGame(); resetRound();

@@ -366,6 +366,19 @@
       </div>
     </div>
   </section>
+  <!-- オンライン協力：次の冒険の役割をえらぶ -->
+  <section id="scr-role" class="screen">
+    <div class="screen-head">
+      <h2 class="hand">次の冒険の役割をえらぼう</h2>
+      <p>ランナー（P1：キャラを描いて走る）と、サポーター（P2：ブロックや道具で助ける）を、どちらがやるかえらんでください。</p>
+    </div>
+    <div class="role-pick">
+      <button class="btn big role-btn" data-rs="host"><b></b><small></small></button>
+      <button class="btn big role-btn" data-rs="guest"><b></b><small></small></button>
+    </div>
+    <p class="role-note" id="roleNote"></p>
+    <div class="online-btns"><button class="btn" id="btnRoleTitle">切断してタイトルへ</button></div>
+  </section>
   <section id="scr-ending" class="screen">
     <div class="ending-wrap">
       <h2 class="hand">ノートに平和がもどった！</h2>
@@ -538,6 +551,7 @@
 <script src="js/net/guest.js"></script>
 <script src="js/net/versus.js"></script>
 <script src="js/net/online-ui.js"></script>
+<script src="js/net/coopview.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

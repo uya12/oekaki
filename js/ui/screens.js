@@ -13,6 +13,7 @@ function show(id) {
   window.scrollTo(0, 0);
   musicForScreen(id);
   if (NET.role === 'host' && NET.open) netOnHostScreen(id);
+  if (id === 'scr-draw' && typeof coopDrawOnShow === 'function') coopDrawOnShow(); // 協力：描くところを相手にも見せる
   if (NET.vsMode && (id === 'scr-draw' || id === 'scr-deck')) netFixTexts();
   if ((id === 'scr-draw' || id === 'scr-deck') && typeof updateSetupNav === 'function') updateSetupNav();
   if (typeof updateOrientGuide === 'function') updateOrientGuide();

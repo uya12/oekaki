@@ -4,7 +4,7 @@
    オンライン対戦（フリー／先取マッチ）
    ===================================================== */
 // 協力・フリー対戦はホストがランナー。先取マッチはラウンドごとに交代する（走る側が「手元のキーボード」を使う）
-const netRunnerIsHost = () => COOP || NET.runnerSide !== 'guest';
+const netRunnerIsHost = () => NET.runnerSide !== 'guest'; // 協力でも、役割えらびでゲストがランナーになれる
 const netIAmRunner = () => !NET.role || (NET.role === 'host') === netRunnerIsHost();
 const netIAmBuilder = () => !NET.role || (NET.role === 'host') !== netRunnerIsHost();
 const netPtrIntercept = () => NET.role === 'guest' || (NET.role === 'host' && !netIAmBuilder());

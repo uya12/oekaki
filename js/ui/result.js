@@ -78,7 +78,10 @@ function showResult() {
       if (storyIdx !== EX_IDX && sv.run) runStageCleared(sv); // マップの次の階へ。ごほうびをえらぶ状態に
       saveStory(); updateScoreUI();
     }
-    title.textContent = win ? `${storyIdx === EX_IDX ? 'EXステージ' : `${storyIdx + 1}階`} クリア！ ランク ${rank}` : 'ざんねん…';
+    runOver = !win && storyIdx !== EX_IDX && !!sv.run;
+    if (runOver) { sv.run = null; saveStory(); updateScoreUI(); } // 負けたら冒険はおしまい（もう一度挑戦はできない）
+    title.textContent = win ? `${storyIdx === EX_IDX ? 'EXステージ' : `${storyIdx + 1}階`} クリア！ ランク ${rank}` : runOver ? 'ざんねん…冒険はここでおしまい' : 'ざんねん…';
+    $('#btnStoryMap').textContent = runOver ? (coopOnline() ? '役割をえらんで、もう一度冒険する' : 'もう一度冒険する') : 'マップへ';
     title.className = 'hand ' + (win ? 'r' : 'b');
     $('#btnNextPage').hidden = !win || storyIdx === EX_IDX;
     $('#btnNextPage').textContent = storyIdx >= STORY.length - 1 ? 'エンディングへ' : pageDef(storyIdx).elite ? '次へ：ごほうびを2回えらぶ' : '次へ：ごほうびをえらぶ';
@@ -113,8 +116,14 @@ function togglePause() {
   }
 }
 $('#btnResume').addEventListener('click', e => { e.currentTarget.blur(); if (state === 'paused') togglePause(); gcv.focus({ preventScroll: true }); });
-$('#btnPauseTitle').addEventListener('click', () => { $('#pauseMenu').classList.add('hidden'); $('#btnPause').textContent = 'ポーズ'; BGM.duck(false); quitToTitle(); });
-$('#btnPauseStory').addEventListener('click', () => { $('#pauseMenu').classList.add('hidden'); $('#btnPause').textContent = 'ポーズ'; BGM.duck(false); storySel = storyIdx === EX_IDX ? EX_IDX : 0; showStory(); });
+// ステージのとちゅうでやめると、冒険はおしまい（もう一度挑戦はできない）
+function quitRunStage() {
+  if (!inRun() || NET.role === 'guest') return true;
+  if (!confirm('ステージのとちゅうでやめると、冒険はここでおしまいになります（もう一度挑戦はできません）。やめますか？')) return false;
+  storySave[COOP_LV].run = null; saveStory(); return true;
+}
+$('#btnPauseTitle').addEventListener('click', () => { if (!quitRunStage()) return; $('#pauseMenu').classList.add('hidden'); $('#btnPause').textContent = 'ポーズ'; BGM.duck(false); quitToTitle(); });
+$('#btnPauseStory').addEventListener('click', () => { if (!quitRunStage()) return; $('#pauseMenu').classList.add('hidden'); $('#btnPause').textContent = 'ポーズ'; BGM.duck(false); storySel = storyIdx === EX_IDX ? EX_IDX : 0; showStory(); });
 $('#btnPause').addEventListener('click', e => {
   e.currentTarget.blur();
   if (NET.role === 'guest') { if (confirm('接続を切って、タイトルに戻りますか？')) quitToTitle(); return; }

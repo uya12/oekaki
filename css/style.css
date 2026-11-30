@@ -1320,3 +1320,27 @@ body.mobile .online-card .btn.sm,body.mobile #btnRules{min-height:28px;padding-t
 #onHost:has(#onModes:not([hidden])) #hostRoomBox,#onHost:has(#onModes:not([hidden])) #hostManual,#onHost:has(#onModes:not([hidden])) #btnHostManual{display:none}
 body.mobile.land .room-code{font-size:40px}
 body.mobile.land .room-input{font-size:24px}
+
+/* オンライン協力：相手が描いているところを見るだけ */
+body.draw-watch #drawCanvas,body.draw-watch #charName{pointer-events:none}
+body.draw-watch #scr-draw .draw-grid>aside:first-child{opacity:.45;pointer-events:none}
+body.draw-watch #btnGo,body.draw-watch #goHint{display:none}
+body.draw-watch #scr-draw .paper-wrap{outline:4px dashed var(--builder);outline-offset:-4px}
+body.draw-watch #drawSub{color:var(--builder);font-weight:900}
+/* ゲスト：マップは見るだけ */
+body.net-guest #scr-story .lv-pick,body.net-guest #btnStoryRedraw{display:none}
+body.net-guest #scr-story .rm-in .mnode{cursor:default}
+.si-wait{margin:8px 0;font-weight:900;color:var(--builder)}
+/* 役割えらび */
+#scr-role.active{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.role-pick{display:grid;grid-template-columns:1fr 1fr;gap:16px;width:min(760px,100%)}
+.role-btn{display:flex;flex-direction:column;gap:8px;padding:20px 16px;white-space:normal;text-align:center}
+.role-btn b{font-size:24px}
+.role-btn small{font-size:13px;font-weight:700;line-height:1.5;opacity:.85}
+.role-btn.on{background:var(--hilite);color:#24252b}
+.role-btn.wait{opacity:.6}
+.role-note{margin:0;color:var(--ink-soft);text-align:center;max-width:760px}
+body.mobile.land .role-btn{padding:10px 10px}
+body.mobile.land .role-btn b{font-size:18px}
+body.mobile.land .role-btn small{font-size:11px}
+body.mobile.land.draw-watch #scr-draw .screen-head>p{display:block;font-size:11px;margin:0}

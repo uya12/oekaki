@@ -21,6 +21,7 @@ function beginDrawFor(i, keep) {
 }
 function goDeck() {
   const an = D.analysis; if (!an || !an.enough) return;
+  if (NET.role === 'guest' && COOP) { netSend({ t: 'drgo', s: drawSnapshot(), n: $('#charName').value }); $('#btnGo').disabled = true; $('#drawSub').textContent = 'ホストに送りました。マップが出るまで、少し待ってください。'; return; } // 協力でゲストがランナー：描いた絵をホストへ
   SFX.init();
   CH = makeCharacter(an);
   if (COOP) { storyCH = CH; storyStrokes = copyStrokes(D.strokes); showStory(); return; }
@@ -156,33 +157,38 @@ function mapScrollSetup(sc, run) {
   sc.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0) return; mapDrag = { sc, y: e.clientY, s: sc.scrollTop, moved: false }; }); // マウスでつかんで動かす
 }
 function showStory() {
-  const sv = storySave[COOP_LV], run = ensureRunMap(sv.run);
+  const guest = NET.role === 'guest', V = guest ? (NET.stv || {}) : null; // ゲスト：ホストのマップを見るだけ
+  const sv = guest ? { ranks: [], medals: [], cleared: !!V.cleared } : storySave[COOP_LV];
+  if (!guest && sv.run && sv.run.cur != null && !sv.run.pending) { // ステージのとちゅうでやめた冒険は、そこでおしまい（もう一度挑戦はできない）
+    sv.run = null; saveStory(); netToast('前の冒険は、ステージのとちゅうで終わったので、おしまいになりました。', 6000);
+  }
+  const run = guest ? NET.mrun : ensureRunMap(sv.run);
+  const exOk = guest ? !!V.exOk : exUnlocked(), keyN = guest ? (V.keys || 0) : exKeyCount(COOP_LV);
   if (storySel !== EX_IDX) storySel = 0;
   $$('.lv-pick .btn').forEach(x => x.classList.toggle('on', x.dataset.lv === COOP_LV));
   const grid = $('#storyGrid'); grid.innerHTML = '';
   const reach = run ? mapReachable(run) : [];
   if (run) {
     const cur = mapNode(run, mapSel);
-    if (!cur || (cur.f < run.stage && !reach.includes(cur.id))) mapSel = reach.length ? reach[0] : null;
+    if (!guest && (!cur || (cur.f < run.stage && !reach.includes(cur.id)))) mapSel = reach.length ? reach[0] : null;
     grid.insertAdjacentHTML('beforeend', mapHtml(run));
-    grid.querySelectorAll('.run-map .rm-in .mnode').forEach(b => b.addEventListener('click', () => { mapSel = +b.dataset.id; storySel = 0; showStory(); }));
+    if (!guest) grid.querySelectorAll('.run-map .rm-in .mnode').forEach(b => b.addEventListener('click', () => { mapSel = +b.dataset.id; storySel = 0; showStory(); }));
     mapScrollSetup(grid.querySelector('.rm-scroll'), run);
   }
   {
-    const ok = exUnlocked(), eb = document.createElement('button');
+    const ok = exOk, eb = document.createElement('button');
     eb.className = 'page-card ex' + (ok ? '' : ' locked') + (storySel === EX_IDX ? ' sel' : '');
-    eb.innerHTML = `<span class="pc-no">EXステージ</span><span class="pc-name hand">${ok ? EX_PAGE.name : '？？？'}</span><span class="pc-rank">${ok ? (sv.ranks[EX_IDX] ? 'ベスト ランク' + sv.ranks[EX_IDX] : '未クリア') : `EXのカギ ${exKeyCount(COOP_LV)} / 2：たからばこで1つ、超強敵ステージか休けいで1つ`}</span>${ok ? '' : `<span class="pc-keys">🔑 ${exKeyCount(COOP_LV)} / 2</span>`}${ok ? `<span class="pc-medal">${medalHtml(sv.medals && sv.medals[EX_IDX])}</span>` : ''}`;
-    eb.addEventListener('click', () => { storySel = storySel === EX_IDX ? 0 : EX_IDX; showStory(); });
+    eb.innerHTML = `<span class="pc-no">EXステージ</span><span class="pc-name hand">${ok ? EX_PAGE.name : '？？？'}</span><span class="pc-rank">${ok ? (sv.ranks[EX_IDX] ? 'ベスト ランク' + sv.ranks[EX_IDX] : '未クリア') : `EXのカギ ${keyN} / 2：たからばこで1つ、超強敵ステージか休けいで1つ`}</span>${ok ? '' : `<span class="pc-keys">🔑 ${keyN} / 2</span>`}${ok ? `<span class="pc-medal">${medalHtml(sv.medals && sv.medals[EX_IDX])}</span>` : ''}`;
+    if (!guest) eb.addEventListener('click', () => { storySel = storySel === EX_IDX ? 0 : EX_IDX; showStory(); });
     grid.appendChild(eb);
   }
   const intro = $('#storyIntro');
   if (storySel === EX_IDX) {
-    const st = EX_PAGE, locked = !exUnlocked();
+    const st = EX_PAGE, locked = !exOk;
     intro.innerHTML = `<div class="si-head"><span class="si-page">EXステージ</span><h3 class="hand">${locked ? '？？？' : st.name}</h3></div>
-      <p class="si-rwline">${locked ? `EXのカギ ${exKeyCount(COOP_LV)} / 2：たからばこで1つ、超強敵ステージか休けいで1つ` : 'ごほうび：なし（クリアするとランクとメダルが記録される）'}</p>
+      <p class="si-rwline">${locked ? `EXのカギ ${keyN} / 2：たからばこで1つ、超強敵ステージか休けいで1つ` : 'ごほうび：なし（クリアするとランクとメダルが記録される）'}</p>
       <div class="si-btns"><button class="btn blue big" id="btnStoryGo"${locked ? ' disabled' : ''}>${locked ? 'ロック中' : 'EXステージに挑戦'}</button><button class="btn" id="btnStoryBack">冒険にもどる</button></div>`;
-    $('#btnStoryGo').addEventListener('click', () => { if (exUnlocked()) startStoryPage(EX_IDX); });
-    $('#btnStoryBack').addEventListener('click', () => { storySel = 0; showStory(); });
+    if (!guest) { $('#btnStoryGo').addEventListener('click', () => { if (exUnlocked()) startStoryPage(EX_IDX); }); $('#btnStoryBack').addEventListener('click', () => { storySel = 0; showStory(); }); }
   } else if (!run) {
     intro.innerHTML = `<div class="si-head"><span class="si-page">新しい冒険</span><h3 class="hand">消しゴム大王をとめろ！</h3></div>
       <p class="si-rwline">ごほうび：ステージをクリアするたびに、ランナーとサポーターが1つずつカードや強化をえらべる。ステージのエリアによって、出やすいごほうびがちがう</p>
@@ -190,30 +196,32 @@ function showStory() {
         <div><b>強化</b><div class="rw-boosts"><span class="rw-none">ステージをクリアすると、ごほうびで強くなれます</span></div></div></div>
       <div class="si-btns"><button class="btn blue big" id="btnRunNew">冒険をはじめる（マップを作る）</button></div>`;
     drawDeckIcons(intro);
-    $('#btnRunNew').addEventListener('click', () => { newRun(); mapSel = null; SFX.pick(); showStory(); });
+    if (!guest) $('#btnRunNew').addEventListener('click', () => { newRun(); mapSel = null; SFX.pick(); showStory(); });
   } else {
     const nd = mapNode(run, mapSel), t = nd && NODE_T[nd.type], canGo = nd && reach.includes(nd.id) && !run.pending;
     const name = !nd ? '' : isBattle(nd.type) ? makeNodePage(nd).name : t.name;
     const go = run.pending ? '<button class="btn blue big" id="btnRunGo">ごほうびをえらぶ</button>'
-      : canGo ? `<button class="btn blue big" id="btnRunGo">${run.cur === nd.id ? 'もう一度挑戦する' : `${nd.f + 1}階「${name}」へ進む`}</button>`
+      : canGo ? `<button class="btn blue big" id="btnRunGo">${nd.f + 1}階「${name}」へ進む</button>`
       : `<button class="btn big" disabled>${nd && nd.f < run.stage ? 'もう通りすぎたマス' : 'ここへはまだ進めない'}</button>`;
     let ak = null; try { ak = nd && typeof areaIconURL === 'function' && isBattle(nd.type) ? areaKey(makeNodePage(nd)) : null; } catch (_e) {} // どこのエリアか
     intro.innerHTML = `<div class="si-head">${ak ? `<i class="si-area" style="background-image:url(${areaIconURL(ak)})" title="${AREA_NAME[ak]}"></i>` : ''}<span class="si-page">${nd ? `${nd.f + 1}階 / ${STORY.length}　${t.name}${ak ? `・${AREA_NAME[ak]}` : ''}` : ''}</span><h3 class="hand">${name}</h3></div>
       <div class="si-btns">${go}<button class="btn" id="btnRunNew">最初からやり直す</button></div>
       ${nd ? nodeInfoHtml(nd) : ''}
-      ${(n => n ? `<p class="si-note">${n}</p>` : '')(run.pending ? 'ごほうびをえらんでから、次のマスへ進もう。' : run.cur != null ? 'さっき負けたマスに、もう一度挑戦しよう（HPは、このマスに入ったときにもどる）。' : '')}
+      ${run.pending ? '<p class="si-note">ごほうびをえらんでから、次のマスへ進もう。</p>' : ''}
       <div class="si-run"><div><b>サポーターのカード（${run.deck.length}枚）</b><div class="rw-deck">${deckIconsHtml(run.deck, run.ups)}</div></div>
         <div><b>強化</b><div class="rw-boosts">${hpChip(run)}${boostSummary(run)}${curseSummary(run)}</div></div></div>`;
     drawDeckIcons(intro);
-    const bg = $('#btnRunGo'); if (bg) bg.addEventListener('click', () => { if (run.pending) showReward(); else enterNode(nd); });
-    $('#btnRunNew').addEventListener('click', () => {
+    const bg = $('#btnRunGo'); if (bg && !guest) bg.addEventListener('click', () => { if (run.pending) showReward(); else enterNode(nd); });
+    if (!guest) $('#btnRunNew').addEventListener('click', () => {
       if (!confirm('いまの冒険をやめて、最初からやり直しますか？（マップ・集めたカード・強化はなくなります）')) return;
       sv.run = null; saveStory(); mapSel = null; showStory();
     });
   }
+  if (guest) intro.querySelectorAll('.si-btns').forEach(e => { e.outerHTML = `<p class="si-wait">${run && run.pending ? 'ごほうびをえらぶところです…' : 'ホストが、進むマスをえらんでいます…'}</p>`; }); // ゲストは見るだけ
   $('#storyProg').textContent = run ? `いま ${Math.min(STORY.length, run.stage + 1)}階 / ${STORY.length}` : sv.cleared ? '冒険クリア済み！' : `全${STORY.length}階`;
   updateScoreUI();
   if (curScreen !== 'scr-story') show('scr-story');
+  if (!guest && typeof coopSendStory === 'function') coopSendStory(run, sv); // オンライン：ゲストにも同じマップを見せる
 }
 // マスに入る：ステージなら始める。ほかのマスは、その場でごほうび・休けい・ふしぎ
 function enterNode(nd) {
@@ -262,7 +270,7 @@ function showReward() {
   $('#scr-reward').classList.toggle('ev-mode', kind === 'event' && !!evt); // ふしぎのマスは、画面いっぱいに大きく見せる
   if (miniStop && !(kind === 'event' && evt && evt.playing && !evt.done)) miniStop(); // ほかの画面に変わったら、ミニゲームは止める
   if (kind === 'event' && evt && evt.playing && !evt.done) { // ふしぎのマス：ミニゲーム
-    row.innerHTML = `<div class="rw-event mini"><canvas class="mini-cv" width="960" height="600"></canvas><p class="ev-wait">${online ? `2人で協力！ あなたは ${guest ? 'P2（サポーター）' : 'P1（ランナー）'}：画面をタップ・ドラッグして操作` : '2人で協力！ P1（ランナー）はキーボード、P2（サポーター）はマウスで操作'}</p></div>`;
+    row.innerHTML = `<div class="rw-event mini"><canvas class="mini-cv" width="960" height="600"></canvas><p class="ev-wait">${online ? `2人で協力！ あなたは ${guest ? 'P2（右・青）' : 'P1（左・赤）'}：画面をタップ・ドラッグして操作` : '2人で協力！ P1（ランナー）はキーボード、P2（サポーター）はマウスで操作'}</p></div>`;
     const cv = row.querySelector('.mini-cv');
     if (guest) startMiniView(evt.playing, cv); // ホストから届いたようすを描いて、操作を送る
     else startMini(evt.playing, cv, tier => { if (curRun() !== run || curScreen !== 'scr-reward') return; const res = finishMini(run, tier); if (!res) return; if (res.treasure) { run.rwKind = 'treasure'; run.extra = res.treasure - 1; run.choices = null; } saveStory(); showReward(); });
@@ -410,7 +418,11 @@ $('#btnNextPage').addEventListener('click', () => {
   $('#result').classList.add('hidden');
   if (storyIdx >= STORY.length - 1) showEnding(); else showReward();
 });
-$('#btnStoryMap').addEventListener('click', () => { $('#result').classList.add('hidden'); storySel = storyIdx === EX_IDX ? EX_IDX : 0; showStory(); });
+$('#btnStoryMap').addEventListener('click', () => {
+  $('#result').classList.add('hidden');
+  if (runOver && coopOnline() && NET.role === 'host') { runOver = false; coopRoleScreen(); return; } // オンライン：次はどちらがランナーをやるかえらぶ
+  runOver = false; storySel = storyIdx === EX_IDX ? EX_IDX : 0; mapSel = null; showStory();
+});
 function startCoopGame() {
   DECK = inRun() ? curRun().deck.slice() : SUPPORT_BASIC.slice(); // 冒険中は集めたカードだけ（EXステージは基本の8枚）
   applyCardLevels(runUps()); // 冒険中はアップグレードしたカードの性能で
@@ -426,7 +438,7 @@ function scoreHtml() {
   return `<span class="pa">プレイヤーA</span> <b>${a.wins}</b> − <b>${b.wins}</b> <span class="pb">プレイヤーB</span>　<small>${MATCH.target}本先取</small>`;
 }
 function updateScoreUI() {
-  $('#scoreBox').innerHTML = (COOP && NET.role) ? `オンライン協力（${CPU_LV[COOP_LV].name}）　あなたは<b>${NET.role === 'host' ? 'P1ランナー' : 'P2サポーター'}</b>` : COOP ? `協力ストーリー（${CPU_LV[COOP_LV].name}）　${storySave[COOP_LV].run ? `いま <b>${Math.min(STORY.length, storySave[COOP_LV].run.stage + 1)}</b>階 / ${STORY.length}` : storySave[COOP_LV].cleared ? '冒険クリア済み' : `全${STORY.length}階`}`
+  $('#scoreBox').innerHTML = (COOP && NET.role) ? `オンライン協力（${CPU_LV[COOP_LV].name}）　あなたは<b>${netIAmRunner() ? 'P1ランナー' : 'P2サポーター'}</b>` : COOP ? `協力ストーリー（${CPU_LV[COOP_LV].name}）　${storySave[COOP_LV].run ? `いま <b>${Math.min(STORY.length, storySave[COOP_LV].run.stage + 1)}</b>階 / ${STORY.length}` : storySave[COOP_LV].cleared ? '冒険クリア済み' : `全${STORY.length}階`}`
     : MATCH.on ? scoreHtml()
     : `通算 <span class="r">ランナー</span> <b>${SCORE.runner}</b> − <b>${SCORE.builder}</b> <span class="b">ビルダー</span>`;
 }
